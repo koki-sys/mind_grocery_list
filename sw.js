@@ -1,4 +1,4 @@
-const CACHE_NAME = "mealprep-v4";
+const CACHE_NAME = "mealprep-v5";
 const APP_SHELL = [
   "./",
   "index.html",
