@@ -70,7 +70,7 @@ input[type="checkbox"]:checked::after {
 li .nm { flex: 1; }
 li .amt, li .pr { color: var(--secondary-label); white-space: nowrap; font-variant-numeric: tabular-nums; }
 li .pr { min-width: 4.5em; text-align: right; }
-.src { display: block; margin-top: 2px; color: var(--tertiary-label); font-size: 12px; }
+.src { display: block; margin-top: 2px; color: var(--secondary-label); font-size: 12px; }
 li.done label { color: var(--secondary-label); }
 li.done .nm, li.done .amt, li.done .pr { text-decoration: line-through; }
 .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
