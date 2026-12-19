@@ -88,6 +88,9 @@ button:disabled { opacity: .42; cursor: default; }
 .sub { margin: 10px 2px; color: var(--label); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .rc { margin: 24px 0; padding: 0; }
 .rc h3 { margin: 18px 2px 8px; color: var(--label); font-size: 20px; }
+.nutrition, .nutrition-note { margin: 0 2px; color: var(--secondary-label); font-size: 15px; font-variant-numeric: tabular-nums; }
+.nutrition { margin-bottom: 14px; }
+.nutrition-note { margin-top: 20px; }
 .rc h4 { margin: 18px 2px 8px; color: var(--secondary-label); font-size: 15px; font-weight: 600; }
 .rc ul > li { position: relative; padding: 10px 14px; }
 .rc ul > li + li::before { left: 14px; }
