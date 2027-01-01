@@ -3,7 +3,7 @@
     "lint": "eslint app.js sw.js"
   },
   "devDependencies": {
-    "eslint": "^10.15.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-es-x": "^10.1.0"
   }
 }
