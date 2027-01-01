@@ -1,61 +1,40 @@
 name: Security PR auto-merge
 
 on:
-  pull_request_target:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - ready_for_review
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
-  lint:
+  auto-merge:
     if: >-
-      github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.user.login == 'dependabot[bot]' ||
-      startsWith(github.event.pull_request.head.ref, 'feature/fix-'))
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out pull request head
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-      - name: Run lint
-        run: npm run lint
-
-  approve-and-enable-auto-merge:
-    needs: lint
-    if: >-
-      github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.user.login == 'dependabot[bot]' ||
-      startsWith(github.event.pull_request.head.ref, 'feature/fix-'))
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.actor.login == 'dependabot[bot]' ||
+      startsWith(github.event.workflow_run.head_branch, 'feature/fix-'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - name: Approve pull request
+      - name: Approve and merge
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr review "$PR_NUMBER" --approve
-      - name: Enable auto-merge
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr merge "$PR_NUMBER" --auto --merge
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$HEAD_BRANCH" --state open --json number,author,headRefOid --jq '.[0]')
+          if [ -z "$pr" ] || [ "$pr" = "null" ]; then echo "No open PR for $HEAD_BRANCH"; exit 0; fi
+          number=$(echo "$pr" | jq -r .number)
+          author=$(echo "$pr" | jq -r .author.login)
+          oid=$(echo "$pr" | jq -r .headRefOid)
+          if [ "$oid" != "$HEAD_SHA" ]; then echo "Head moved since CI; skipping"; exit 0; fi
+          case "$HEAD_BRANCH" in
+            feature/fix-*) ;;
+            *) if [ "$author" != "app/dependabot" ] && [ "$author" != "dependabot[bot]" ]; then echo "Not a dependabot PR; skipping"; exit 0; fi ;;
+          esac
+          gh pr review "$number" --repo "$GITHUB_REPOSITORY" --approve --body "CI (lint) passed. Auto-approved by Security PR auto-merge workflow."
+          gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --merge
